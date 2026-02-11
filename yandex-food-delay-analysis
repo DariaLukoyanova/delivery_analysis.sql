@@ -1,0 +1,40 @@
+-- =====================================================
+-- Кейс: Анализ вечерних опозданий (Яндекс Еда)
+-- Автор: [Дарья Лукоянова]
+-- Стек: Google BigQuery
+-- =====================================================
+
+-- 1. ОСНОВНОЙ ЗАПРОС: Сравнение задержки и рейтинга
+-- -----------------------------------------------------
+SELECT
+    Time_of_Day,
+    ROUND(AVG(delay_min), 2) AS avg_delay,
+    ROUND(AVG(simulated_rating), 2) AS avg_rating,
+    COUNT(*) AS orders_count
+FROM `fooddelivery-times.delivery_analysis.orders`
+WHERE delay_min > 0 
+  AND Time_of_Day IS NOT NULL
+GROUP BY Time_of_Day
+ORDER BY avg_delay DESC;
+
+/* РЕЗУЛЬТАТ:
+Time_of_Day | avg_delay | avg_rating
+------------|-----------|------------
+Evening     | 8.54      | 4.14
+Afternoon   | 4.43      | 4.61
+Night       | 4.35      | 4.63
+Morning     | 4.26      | 4.65
+*/
+
+-- =====================================================
+-- 2. ДЕТАЛИЗАЦИЯ ПО ВЕЧЕРУ
+-- -----------------------------------------------------
+SELECT
+    'Evening' AS period,
+    COUNT(*) AS total_orders,
+    SUM(is_late) AS late_orders,
+    ROUND(100.0 * SUM(is_late) / COUNT(*), 1) AS late_percent,
+    ROUND(AVG(CASE WHEN is_late = 1 THEN delay_min END), 2) AS avg_delay_when_late,
+    ROUND(AVG(simulated_rating), 2) AS avg_rating
+FROM `fooddelivery-times.delivery_analysis.orders`
+WHERE Time_of_Day = 'Evening';
